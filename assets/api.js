@@ -29,9 +29,11 @@
           saran: String(payload.saran || "").trim()
         };
         if (!row.nama || !row.desa || !row.kecamatan) throw new Error("Nama, desa, dan kecamatan wajib diisi.");
-        const { data, error } = await client.from("skm_responses").insert(row).select("id,created_at,ikm,grade,element_scores,service_type").single();
+        // Jangan meminta .select() setelah insert: responden publik (anon) tidak
+        // boleh membaca kembali baris survei yang berisi identitas pribadi.
+        const { error } = await client.from("skm_responses").insert(row);
         if (error) throw new Error(error.message);
-        return { success: true, data: { id: data.id, timestamp: data.created_at, ikm: Number(data.ikm), grade: data.grade, elementScores: data.element_scores, serviceType: data.service_type } };
+        return { success: true };
       }
       if (action === "login") {
         const { data, error } = await client.auth.signInWithPassword({
