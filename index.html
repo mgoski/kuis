@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6cbd">
+  <title>Survei Kepuasan Masyarakat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <header class="bg-gradient-to-r from-sky-800 to-blue-600 text-white">
+    <div class="max-w-5xl mx-auto px-4 py-5 flex items-center justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-[.18em] text-blue-100">Pelayanan Publik</p>
+        <h1 class="text-xl sm:text-2xl font-extrabold">Survei Kepuasan Masyarakat</h1>
+        <p class="text-sm text-blue-100 mt-1">Suara Anda membantu kami meningkatkan kualitas pelayanan.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-8">
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <div class="flex items-start gap-3 mb-6">
+        <div class="w-11 h-11 rounded-xl bg-sky-100 text-sky-700 grid place-items-center text-xl">✦</div>
+        <div>
+          <h2 class="text-lg font-bold">Identitas Responden</h2>
+          <p class="text-sm text-slate-500">Silakan lengkapi identitas sebelum mengisi survei.</p>
+        </div>
+      </div>
+
+      <form id="identityForm" class="grid sm:grid-cols-2 gap-4">
+        <label class="sm:col-span-2">
+          <span class="form-label">Nama lengkap <b>*</b></span>
+          <input id="nama" class="form-input" maxlength="100" required placeholder="Masukkan nama lengkap">
+        </label>
+        <label>
+          <span class="form-label">Desa / Kelurahan <b>*</b></span>
+          <input id="desa" class="form-input" maxlength="100" required placeholder="Nama desa/kelurahan">
+        </label>
+        <label>
+          <span class="form-label">Kecamatan <b>*</b></span>
+          <input id="kecamatan" class="form-input" maxlength="100" required placeholder="Nama kecamatan">
+        </label>
+        <div class="sm:col-span-2 pt-2">
+          <button class="btn-primary w-full sm:w-auto" type="submit">Mulai Isi Survei <span>→</span></button>
+        </div>
+      </form>
+    </section>
+
+    <section id="serviceWrap" class="hidden mt-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <h2 class="text-lg font-bold">Pilih Jenis Pelayanan</h2>
+      <p class="text-sm text-slate-500 mt-1 mb-4">Anda dapat memilih satu jenis pelayanan atau memilih keduanya.</p>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <label class="answer-option service-option"><input type="checkbox" name="service" value="Cetak KTP-el"><span><b>Cetak KTP-el</b><small>Survei pelayanan pencetakan KTP-el</small></span></label>
+        <label class="answer-option service-option"><input type="checkbox" name="service" value="Aktivasi IKD"><span><b>Aktivasi IKD</b><small>Survei pelayanan aktivasi Identitas Kependudukan Digital</small></span></label>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">Jika kedua pilihan dicentang, sistem menampilkan 10 pertanyaan campuran dari kedua pelayanan.</p>
+      <button id="continueService" type="button" class="btn-primary w-full sm:w-auto mt-5">Lanjutkan ke Pertanyaan →</button>
+    </section>
+
+    <section id="surveySection" class="hidden mt-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+      <div class="flex justify-between items-center gap-3 mb-3">
+        <div>
+          <h2 class="text-lg font-bold">Kuesioner Pelayanan</h2>
+          <p id="selectedServiceLabel" class="text-sm text-sky-700 font-semibold mt-1"></p>
+          <p class="text-sm text-slate-500">Pilih satu jawaban untuk setiap pertanyaan.</p>
+        </div>
+        <span id="progressText" class="text-sm font-semibold text-sky-700">0/10</span>
+      </div>
+      <div class="h-2 bg-slate-100 rounded-full overflow-hidden mb-6"><div id="progressBar" class="h-full bg-sky-600 rounded-full transition-all" style="width:0%"></div></div>
+      <div id="questions" class="space-y-5"></div>
+      <div class="mt-8 border-t pt-5">
+        <label>
+          <span class="form-label">Koreksi atau catatan tambahan (opsional)</span>
+          <textarea id="saran" class="form-input min-h-24" maxlength="1000" placeholder="Apakah ada koreksi, catatan, atau masukan tambahan terkait pelayanan?"></textarea>
+        </label>
+        <button id="submitSurvey" class="btn-primary w-full mt-5" type="button" disabled>Kirim Jawaban Survei</button>
+        <p class="text-xs text-slate-400 text-center mt-3">Data digunakan untuk evaluasi dan peningkatan kualitas pelayanan.</p>
+      </div>
+    </section>
+    <p class="text-center text-xs text-slate-400 mt-6">Survei Kepuasan Masyarakat · by oski 2026</p>
+  </main>
+
+  <iframe name="apiFrame" id="apiFrame" class="hidden"></iframe>
+  <script src="assets/config.js"></script>
+  <script src="assets/api.js"></script>
+  <script src="assets/questions.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

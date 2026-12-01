@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f6cbd">
+  <title>Dashboard Admin SKM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <header class="bg-gradient-to-r from-sky-800 to-blue-600 text-white">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex justify-between items-center gap-3">
+      <div><p class="text-xs uppercase tracking-[.18em] text-blue-100">Panel Pengelola</p><h1 class="text-xl sm:text-2xl font-extrabold">Dashboard SKM</h1></div>
+      <div class="flex gap-2"><a href="index.html" class="rounded-xl border border-white/40 px-3 py-2 text-sm">Halaman Survei</a><button id="logoutBtn" class="hidden rounded-xl bg-white text-sky-800 px-3 py-2 text-sm font-semibold">Keluar</button></div>
+    </div>
+  </header>
+  <main class="max-w-7xl mx-auto px-4 py-7">
+    <section id="loginPanel" class="max-w-md mx-auto bg-white border rounded-2xl shadow-sm p-6 sm:p-8 mt-8">
+      <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 grid place-items-center text-2xl mb-4">♙</div>
+      <h2 class="text-xl font-bold">Login Administrator</h2>
+      <p class="text-sm text-slate-500 mt-1 mb-5">Masuk untuk melihat rekapitulasi hasil survei.</p>
+      <form id="loginForm" class="space-y-4">
+        <label><span class="form-label">Email Administrator</span><input id="username" type="email" class="form-input" required autocomplete="username" placeholder="admin@contoh.go.id"></label>
+        <label><span class="form-label">Password</span><input id="password" type="password" class="form-input" required autocomplete="current-password" placeholder="Masukkan password admin"></label>
+        <button class="btn-primary w-full" type="submit">Masuk Dashboard</button>
+      </form>
+    </section>
+
+    <section id="dashboardPanel" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div><h2 class="text-xl font-bold">Ringkasan Hasil Survei</h2><p class="text-sm text-slate-500">Data terpusat dari seluruh perangkat responden.</p></div>
+        <div class="flex flex-wrap gap-2">
+          <button id="refreshBtn" class="btn-secondary">↻ Perbarui</button>
+          <button id="excelBtn" class="btn-secondary">↓ Excel</button>
+          <button id="pdfBtn" class="btn-secondary">↓ PDF</button>
+        </div>
+      </div>
+      <div class="panel space-y-3">
+        <div>
+          <h3 class="panel-title">Periode Rekapitulasi</h3>
+          <p class="text-sm text-slate-500">Pilih keseluruhan data atau laporan harian, mingguan, dan bulanan.</p>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <label><span class="form-label">Jenis pelayanan</span>
+            <select id="serviceFilter" class="form-input">
+              <option value="all">Semua pelayanan</option>
+              <option value="Cetak KTP-el">Cetak KTP-el</option>
+              <option value="Aktivasi IKD">Aktivasi IKD</option>
+              <option value="Keduanya">Keduanya</option>
+              <option value="legacy">Data lama / belum ditentukan</option>
+            </select>
+          </label>
+          <label><span class="form-label">Jenis rekapitulasi</span>
+            <select id="periodType" class="form-input">
+              <option value="all">Keseluruhan</option>
+              <option value="daily">Harian / Pertanggal</option>
+              <option value="weekly">Mingguan (Senin–Minggu)</option>
+              <option value="monthly">Bulanan</option>
+            </select>
+          </label>
+          <label id="periodDateWrap"><span class="form-label">Pilih tanggal</span><input id="periodDate" type="date" class="form-input" value="2026-12-01"></label>
+          <label id="periodMonthWrap" class="hidden"><span class="form-label">Pilih bulan</span><input id="periodMonth" type="month" class="form-input" value="2026-12"></label>
+          <div class="flex items-end"><button id="applyPeriodBtn" class="btn-primary w-full">Terapkan Periode</button></div>
+        </div>
+        <p id="periodDescription" class="text-sm text-sky-700 font-semibold">Menampilkan seluruh data survei.</p>
+        <p class="text-xs text-slate-500">PDF berisi rekap agregat tanpa nama responden. Excel berisi data responden dan jawaban lengkap untuk admin.</p>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="stat-card"><p>Total Responden</p><strong id="total">0</strong></div>
+        <div class="stat-card"><p>Nilai IKM</p><strong id="ikm">0,00</strong></div>
+        <div class="stat-card"><p>Predikat</p><strong id="grade">-</strong></div>
+        <div class="stat-card"><p>Periode Data</p><strong id="period" class="!text-base">-</strong></div>
+      </div>
+      <div class="grid lg:grid-cols-5 gap-5">
+        <div class="panel lg:col-span-3"><h3 class="panel-title">Distribusi Predikat</h3><div class="h-64"><canvas id="gradeChart"></canvas></div></div>
+        <div class="panel lg:col-span-2"><h3 class="panel-title">Nilai per Unsur Pelayanan</h3><div class="h-64"><canvas id="elementChart"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h3 class="panel-title !mb-0">Data Responden</h3>
+          <div class="flex flex-wrap gap-2">
+            <input id="searchInput" class="form-input !w-auto" placeholder="Cari nama/desa...">
+            <button id="filterBtn" class="btn-secondary">Terapkan Pencarian</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm min-w-[850px]">
+            <thead><tr><th>Tanggal</th><th>Jenis Pelayanan</th><th>Nama</th><th>Desa</th><th>Kecamatan</th><th>IKM</th><th>Predikat</th><th>Saran</th></tr></thead>
+            <tbody id="respondentRows"><tr><td colspan="8" class="text-center text-slate-400 py-8">Belum ada data.</td></tr></tbody>
+          </table>
+        </div>
+        <p id="rowCount" class="text-xs text-slate-400 mt-3"></p>
+      </div>
+    </section>
+  </main>
+  <iframe name="apiFrame" id="apiFrame" class="hidden"></iframe>
+  <script src="assets/config.js"></script><script src="assets/api.js"></script><script src="assets/questions.js"></script><script src="assets/admin.js"></script>
+</body>
+</html>
